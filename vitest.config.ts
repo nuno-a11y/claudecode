@@ -1,11 +1,23 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
+import react from '@vitejs/plugin-react';
 
 export default defineConfig({
+  plugins: [react()],
   test: {
+    // Default env stays 'node' so existing suites (incl. the live
+    // rls.integration.test.ts, which needs real node/network behavior) are
+    // unaffected. React component tests (*.test.tsx) opt into jsdom via the
+    // match glob below so Testing Library can render them.
     environment: 'node',
-    include: ['src/**/*.test.ts', 'tests/**/*.test.ts', '*.test.ts'],
+    environmentMatchGlobs: [['**/*.test.tsx', 'jsdom']],
+    include: [
+      'src/**/*.test.ts', 'src/**/*.test.tsx',
+      'tests/**/*.test.ts', 'tests/**/*.test.tsx',
+      '*.test.ts',
+    ],
     globals: false,
+    setupFiles: ['./tests/setup.ts'],
     // Integration suites (e.g. rls.integration.test.ts) hit the live cloud DB
     // over the network; raise the ceilings so real round-trips don't time out.
     // Pure unit tests are unaffected — this only lifts the maximum.

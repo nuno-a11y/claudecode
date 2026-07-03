@@ -55,3 +55,37 @@ export const DEFAULTS = {
 
 // Realtime private channel topic per user
 export const realtimeJobTopic = (userId: string) => `job:${userId}`;
+
+// ----- Upload / selfie batch (P1) -----
+export const UPLOAD = {
+  MIN_SELFIES: 10,
+  MAX_SELFIES: 15,
+  MAX_FILE_BYTES: 15 * 1024 * 1024, // 15 MB per selfie
+  ALLOWED_CONTENT_TYPES: ['image/jpeg', 'image/png', 'image/webp'] as const,
+  SIGNED_URL_DOWNLOAD_TTL_SEC: 60 * 10, // 10 minutes
+} as const;
+
+// ----- Selfie quality thresholds (P1; src/lib/quality-check.ts) -----
+export const QUALITY = {
+  REQUIRED_FACE_COUNT: 1,
+  MIN_BRIGHTNESS: 0.2,   // mean relative luminance 0..1; below = low-light
+  MAX_BRIGHTNESS: 0.94,  // above = blown-out / overexposed
+  MIN_FRONTAL_SCORE: 0.6, // 0..1; below = non-frontal / turned head
+} as const;
+
+// Rejection reason codes surfaced to the UI (map to i18n keys under `upload.reject.*`).
+export const QUALITY_REJECTION = {
+  NO_FACE: 'no_face',
+  MULTI_FACE: 'multi_face',
+  LOW_LIGHT: 'low_light',
+  OVEREXPOSED: 'overexposed',
+  NOT_FRONTAL: 'not_frontal',
+  UNSUPPORTED: 'unsupported_browser',
+} as const;
+
+// File-level extension mapping for allowed content types.
+export const CONTENT_TYPE_EXT: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
