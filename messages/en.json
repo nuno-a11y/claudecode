@@ -1,0 +1,23 @@
+{
+  "app": {
+    "name": "AI Profile Studio",
+    "tagline": "Turn a few selfies into on-trend profile photos"
+  },
+  "nav": {
+    "login": "Log in",
+    "logout": "Log out",
+    "create": "Create my profile"
+  },
+  "landing": {
+    "heroTitle": "Your own AI profile",
+    "heroSubtitle": "SNS, ID photos, pro headshots — in seconds.",
+    "ctaStart": "Get started"
+  },
+  "login": {
+    "title": "Log in",
+    "subtitle": "Get started in one tap",
+    "kakao": "Continue with Kakao",
+    "google": "Continue with Google",
+    "error": "Login failed. Please try again."
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "app": {
+    "name": "AI 프로필 스튜디오",
+    "tagline": "셀카 몇 장으로 트렌디한 프로필을 만들어 보세요"
+  },
+  "nav": {
+    "login": "로그인",
+    "logout": "로그아웃",
+    "create": "내 프로필 만들기"
+  },
+  "landing": {
+    "heroTitle": "나만의 AI 프로필",
+    "heroSubtitle": "SNS·증명사진·프로 헤드샷까지, 몇 초 만에.",
+    "ctaStart": "지금 시작하기"
+  },
+  "login": {
+    "title": "로그인",
+    "subtitle": "간편하게 시작하세요",
+    "kakao": "카카오로 시작하기",
+    "google": "Google로 시작하기",
+    "error": "로그인에 실패했습니다. 다시 시도해 주세요."
+  }
+}
