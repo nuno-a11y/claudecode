@@ -149,6 +149,13 @@ as $$
 declare
   current_balance int;
 begin
+  -- Serialize per-user within this transaction: without this, two concurrent
+  -- debit inserts for the same user can both read a stale balance under
+  -- READ COMMITTED, both pass the check, and both commit (double-spend).
+  -- Free when uncontended; blocks concurrent same-user debits until the
+  -- first commits/rolls back.
+  perform pg_advisory_xact_lock(hashtextextended(new.user_id::text, 0));
+
   select coalesce(sum(delta), 0) into current_balance
   from public.credits_ledger
   where user_id = new.user_id;
@@ -198,6 +205,11 @@ create policy "profiles_select_own" on public.profiles
   for select using ((select auth.uid()) = id);
 create policy "profiles_update_own" on public.profiles
   for update using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
+
+-- profiles: clients may update only these safe columns; credit_balance/id/created_at
+-- stay server/trigger-controlled (RLS is row-level, not column-level).
+revoke update on public.profiles from anon, authenticated;
+grant  update (display_name, avatar_url, locale) on public.profiles to authenticated;
 
 -- style_presets: active presets are publicly readable.
 create policy "presets_select_active" on public.style_presets
