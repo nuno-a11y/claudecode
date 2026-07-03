@@ -1,10 +1,26 @@
 import type { SelfieMetrics } from '@/lib/quality-check';
+import { QUALITY_REJECTION } from '@/lib/constants';
 
 // Minimal structural shapes for the Chromium Shape Detection API (not in lib.dom).
 interface Landmark { type: string; locations: { x: number; y: number }[] }
 interface DetectedFace {
   boundingBox: { x: number; y: number; width: number; height: number };
   landmarks?: Landmark[];
+}
+
+/**
+ * Thrown by `extractSelfieMetrics` when the browser lacks the Shape
+ * Detection API. `code` is the canonical `QUALITY_REJECTION.UNSUPPORTED`
+ * reason string, so callers (e.g. Task 7's Dropzone) can map this to the UI
+ * without out-of-band string matching on `.message`:
+ *   catch (e) { if (e instanceof QualityCheckUnsupportedError) reject(e.code); }
+ */
+export class QualityCheckUnsupportedError extends Error {
+  readonly code = QUALITY_REJECTION.UNSUPPORTED;
+  constructor() {
+    super(QUALITY_REJECTION.UNSUPPORTED);
+    this.name = 'QualityCheckUnsupportedError';
+  }
 }
 
 export function isQualityCheckSupported(): boolean {
@@ -56,7 +72,7 @@ function frontalScore(face: DetectedFace): number {
 
 export async function extractSelfieMetrics(file: File): Promise<SelfieMetrics> {
   if (!isQualityCheckSupported()) {
-    throw new Error('quality_check_unsupported');
+    throw new QualityCheckUnsupportedError();
   }
   const bitmap = await fileToBitmap(file);
   const brightness = sampleBrightness(bitmap);

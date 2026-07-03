@@ -6,7 +6,8 @@
 // node environment) per the harness's environmentMatchGlobs convention for
 // browser-facing modules; see vitest.config.ts.
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { extractSelfieMetrics, isQualityCheckSupported } from '@/lib/quality-metrics';
+import { extractSelfieMetrics, isQualityCheckSupported, QualityCheckUnsupportedError } from '@/lib/quality-metrics';
+import { QUALITY_REJECTION } from '@/lib/constants';
 
 // Mirrors the minimal Shape Detection API shapes used by src/lib/quality-metrics.ts.
 interface LandmarkFixture { type: string; locations: { x: number; y: number }[] }
@@ -21,7 +22,11 @@ interface FaceFixture {
 type FakeableGlobal = Record<string, unknown>;
 
 // --- Fakes for the browser image + detection APIs (absent in jsdom) ---
-function installBrowserFakes(opts: { faces: FaceFixture[]; grey: number }) {
+// `grey` writes an R=G=B=grey pixel to every pixel (uniform luminance test
+// fixture). `pixel` writes an explicit non-uniform {r,g,b} to every pixel —
+// needed to pin the BT.709 luma weights themselves (grey pixels pass under
+// ANY weight set that sums to 1, including a plain average).
+function installBrowserFakes(opts: { faces: FaceFixture[]; grey?: number; pixel?: { r: number; g: number; b: number } }) {
   const g = globalThis as unknown as FakeableGlobal;
   g.createImageBitmap = vi.fn(async () => ({ width: 100, height: 100 }));
   g.OffscreenCanvas = class {
@@ -32,11 +37,11 @@ function installBrowserFakes(opts: { faces: FaceFixture[]; grey: number }) {
       this.height = height;
     }
     getContext() {
-      const px = opts.grey; // 0..255 grey value written to every pixel
+      const { r, g: gr, b } = opts.pixel ?? { r: opts.grey ?? 0, g: opts.grey ?? 0, b: opts.grey ?? 0 };
       const len = this.width * this.height * 4;
       const data = new Uint8ClampedArray(len);
       for (let i = 0; i < len; i += 4) {
-        data[i] = px; data[i + 1] = px; data[i + 2] = px; data[i + 3] = 255;
+        data[i] = r; data[i + 1] = gr; data[i + 2] = b; data[i + 3] = 255;
       }
       return {
         drawImage: () => {},
@@ -81,9 +86,16 @@ describe('isQualityCheckSupported', () => {
 });
 
 describe('extractSelfieMetrics', () => {
-  it('throws when unsupported', async () => {
+  it('throws a typed QualityCheckUnsupportedError mapped to QUALITY_REJECTION.UNSUPPORTED when unsupported', async () => {
     clearBrowserFakes();
-    await expect(extractSelfieMetrics(fakeFile)).rejects.toThrow('quality_check_unsupported');
+    await expect(extractSelfieMetrics(fakeFile)).rejects.toThrow(QualityCheckUnsupportedError);
+    try {
+      await extractSelfieMetrics(fakeFile);
+      expect.unreachable('extractSelfieMetrics should have thrown');
+    } catch (e) {
+      expect(e).toBeInstanceOf(QualityCheckUnsupportedError);
+      expect((e as QualityCheckUnsupportedError).code).toBe(QUALITY_REJECTION.UNSUPPORTED);
+    }
   });
 
   it('reports one face, mid brightness (~0.5) and a high frontal score', async () => {
@@ -92,6 +104,18 @@ describe('extractSelfieMetrics', () => {
     expect(m.faceCount).toBe(1);
     expect(m.brightness).toBeCloseTo(128 / 255, 2);
     expect(m.frontalScore).toBeGreaterThan(0.6);
+  });
+
+  it('pins the BT.709 red coefficient (0.2126) for a pure-red pixel, not a plain average (0.333)', async () => {
+    installBrowserFakes({ faces: [], pixel: { r: 255, g: 0, b: 0 } });
+    const m = await extractSelfieMetrics(fakeFile);
+    expect(m.brightness).toBeCloseTo(0.2126, 3);
+  });
+
+  it('pins the BT.709 green coefficient (0.7152) for a pure-green pixel, not a plain average (0.333)', async () => {
+    installBrowserFakes({ faces: [], pixel: { r: 0, g: 255, b: 0 } });
+    const m = await extractSelfieMetrics(fakeFile);
+    expect(m.brightness).toBeCloseTo(0.7152, 3);
   });
 
   it('reports a low frontal score for a turned head (tilted eyes + off-centre nose)', async () => {
