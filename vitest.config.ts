@@ -11,6 +11,17 @@ export default defineConfig({
     // Pure unit tests are unaffected — this only lifts the maximum.
     testTimeout: 30_000,
     hookTimeout: 30_000,
+    server: {
+      // next-intl's middleware build does `import ... from 'next/server'`
+      // without an extension. Next's package.json has no "exports" map, so
+      // when this dependency is left externalized, Node's native ESM
+      // loader (which — unlike Vite's resolver — never infers extensions)
+      // fails to resolve it. Inlining forces Vite's own resolver to handle
+      // it instead, which resolves extension-less subpaths correctly.
+      deps: {
+        inline: ['next-intl'],
+      },
+    },
   },
   resolve: {
     alias: {
