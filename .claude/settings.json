@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(supabase:*)",
+      "PowerShell(supabase *)",
+      "Bash(supabase:*)",
+      "Bash(supabase *)",
+      "PowerShell(npx supabase:*)",
+      "Bash(npx supabase:*)"
+    ]
+  }
+}
