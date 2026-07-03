@@ -19,5 +19,33 @@
     "kakao": "Continue with Kakao",
     "google": "Continue with Google",
     "error": "Login failed. Please try again."
+  },
+  "consent": {
+    "legend": "Consent before uploading",
+    "ownPhoto": "I confirm this is my own photo and I have the right to use it.",
+    "age": "I am 14 years of age or older.",
+    "transfer": "I consent to my facial data being transferred outside Korea (to the US, OpenAI/Google) for image generation."
+  },
+  "upload": {
+    "pageTitle": "Upload selfies (10–15)",
+    "hint": "Drag selfies here or click to choose",
+    "continue": "Continue",
+    "continueBusy": "Checking…",
+    "count": "Uploaded: {count} / {min}-{max}",
+    "batchError": "Please check your upload and try again.",
+    "status": {
+      "checking": "Checking…",
+      "uploading": "{progress}%",
+      "done": "Done",
+      "error": "Upload failed"
+    },
+    "reject": {
+      "no_face": "No face detected",
+      "multi_face": "Multiple faces detected — please upload a solo photo",
+      "low_light": "Too dark",
+      "overexposed": "Too bright",
+      "not_frontal": "Please upload a front-facing photo",
+      "unsupported_browser": "Quality check isn't supported in this browser (Chrome/Edge recommended)"
+    }
   }
 }
